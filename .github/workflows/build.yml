@@ -1,0 +1,23 @@
+name: Build PhilipsCam
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q PhilipsCam-1.20.1-source.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.6
+      - run: gradle build --stacktrace
+        working-directory: PhilipsCam
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhilipsCam-jar
+          path: PhilipsCam/build/libs/*.jar
