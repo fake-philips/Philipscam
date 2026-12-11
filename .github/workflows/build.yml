@@ -1,23 +1,53 @@
 name: Build PhilipsCam
+
 on:
   workflow_dispatch:
   push:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q PhilipsCam-1.20.1-source.zip
+
+      - name: Descomprimir si hay zip
+        run: |
+          ZIP="$(find . -maxdepth 2 -iname '*.zip' | head -n 1)"
+          if [ -n "$ZIP" ]; then
+            echo "Zip encontrado: $ZIP"
+            unzip -q -o "$ZIP" -d unzipped
+          else
+            echo "No hay zip, uso los archivos del repo"
+          fi
+
+      - name: Localizar proyecto
+        id: proj
+        run: |
+          GRADLE="$(find . -name build.gradle -not -path './.git/*' | head -n 1)"
+          if [ -z "$GRADLE" ]; then
+            echo "No se encontro build.gradle"
+            ls -R | head -80
+            exit 1
+          fi
+          DIR="$(dirname "$GRADLE")"
+          echo "Proyecto en: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.6
-      - run: gradle build --stacktrace
-        working-directory: PhilipsCam
-      - uses: actions/upload-artifact@v4
+
+      - name: Compilar
+        run: gradle build --stacktrace
+        working-directory: ${{ steps.proj.outputs.dir }}
+
+      - name: Subir jar
+        uses: actions/upload-artifact@v4
         with:
           name: PhilipsCam-jar
-          path: PhilipsCam/build/libs/*.jar
+          path: ${{ steps.proj.outputs.dir }}/build/libs/*.jar
